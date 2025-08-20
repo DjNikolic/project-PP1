@@ -1,0 +1,38 @@
+// Greska3
+
+program greska3
+
+int a, b, c;
+
+{
+	int sum1(int z, int d){
+		return z + d;
+	}
+	
+	int sum2(int ){				// err1
+		return 5;
+	}
+
+	int sum3(++){				//err2
+		return 1;
+	}
+	
+	int sum4(int z, 5 ){			//err3
+		return z + 5;
+	}
+
+	int sum5(int . , int z, int d){		//err4
+		return z + d;
+	}
+	
+	int sum6(int z, int ., int d){		//err5
+		return z + 5;
+	}
+
+	void main()	
+	{
+		a = 1;
+		b = 1;
+		c = sum1(a,b);
+	}
+}

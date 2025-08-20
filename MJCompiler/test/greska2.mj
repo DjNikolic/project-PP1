@@ -1,0 +1,18 @@
+// Greska2
+
+program greska2
+
+int a, b, c;
+{
+	void main()	
+	{
+		a = 1 2 3;		//err1
+		a++;
+		a = b || c;		//err2
+		a --;
+		a = b +;		//err3
+		a = b;
+		a = b >= c;		//err4
+		a = b + c;	
+	}
+}

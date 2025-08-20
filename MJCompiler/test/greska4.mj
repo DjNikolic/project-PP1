@@ -1,0 +1,46 @@
+// Greska4
+
+program greska4
+
+int a, b;
+char c;
+{
+	void main()	
+	{
+		a = 0;
+		b = 1;
+
+		if (a)
+		{
+		} 
+		else if (b)
+		{
+		}
+
+		if (a <=)			//err1
+		{
+		} 
+		else if (a <= b)
+		{
+		}
+
+		if (0)
+		{
+		} else if (1)
+		{
+		}
+
+		if (!=)				//err2
+		{
+		}
+
+		if (a &&)			//err3
+		{
+		}
+		else if (a && b ||)		//err4
+		{
+		} 
+
+		
+	}
+}

@@ -1,0 +1,613 @@
+
+
+package rs.ac.bg.etf.pp1;
+
+import java_cup.runtime.*;
+import org.apache.log4j.*;
+import rs.ac.bg.etf.pp1.ast.*;
+
+parser code {:
+
+	boolean errorDetected;
+	
+	Logger log = Logger.getLogger(getClass());
+   
+   
+    // slede redefinisani metodi za prijavu gresaka radi izmene teksta poruke
+     
+    public void report_fatal_error(String message, Object info) throws java.lang.Exception {
+      done_parsing();
+      report_error(message, info);
+    }
+  
+    public void syntax_error(Symbol cur_token) {
+        report_error("\nSintaksna greska", cur_token);
+    }
+  
+    public void unrecovered_syntax_error(Symbol cur_token) throws java.lang.Exception {
+        report_fatal_error("Fatalna greska, parsiranje se ne moze nastaviti", cur_token);
+    }
+
+    public void report_error(String message, Object info) {
+    	errorDetected = true;
+    	StringBuilder msg = new StringBuilder(message); 
+    	if (info instanceof Symbol)
+            msg.append (" na liniji ").append(((Symbol)info).left);
+        log.error(msg.toString());
+    }
+
+
+:}
+
+init with {:
+	errorDetected = false;
+:}
+
+
+
+scan with {:
+	Symbol s = this.getScanner().next_token();
+	if (s != null && s.value != null) 
+		log.info(s.toString() + " " + s.value.toString());
+	return s;
+:}
+
+terminal PROGRAM, BREAK, CLASS, ELSE, CONST, IF, NEW, PRINT, READ, RETURN, VOID;
+terminal EXTENDS, CONTINUE, UNION, DO, WHILE, MAP, INTERFACE;
+terminal PLUS, MINUS, PUTA, PODELJENO, OSTATAK_PRI_DELJENJU;
+terminal JE_JEDNAKO, NIJE_JEDNAKO, VECE, VECE_ILI_JEDNAKO, MANJE, MANJE_ILI_JEDNAKO;
+terminal I, ILI, JEDNAKO, PLUS_PLUS, MINUS_MINUS, TACKA_ZAREZ, TACKA_TACKA, ZAREZ, TACKA;
+terminal OTVORENA_ZAGRADA, ZATVORENA_ZAGRADA, UGLASTA_OTVORENA_ZAGRADA, UGLASTA_ZATVORENA_ZAGRADA;
+terminal VITICASTA_OTVORENA_ZAGRADA, VITICASTA_ZATVORENA_ZAGRADA;
+
+terminal Integer NUMCONST;
+terminal String IDENT;
+terminal String CHARCONST;
+terminal String BOOLCONST;
+
+nonterminal ProgramList, MethodDeclList, ConstDecl, VarDecl, ConstDeclList;
+nonterminal ConstDeclOptions, VarDeclList, VarDecl1, VarDecl2, MethodSignature, FormParsOptional;
+nonterminal FormParsList, VarDeclList2, StatementList, Statement, FormPars1, FormPars2;
+nonterminal IfStart, IfCondition, ElseOptions, ElseStart, PrintOptions, DoWhileStart, DoWhileEnd;
+nonterminal DoWhileConditionOptions, DoWhileCondition, Condition, ConditionIli, Assignop;
+nonterminal Setop, ActParsOptional, ActPars, CondTerm, CondFact, CondFactOptions, Relop;  
+nonterminal Label, Addop, Mulop;
+
+nonterminal rs.etf.pp1.symboltable.concepts.Obj ProgramName, Program, MethodTypeName, MethodDecl, Designator;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct Type, Expr, Expr1, Term, Factor, DesignatorStatement, DesignatorStatement2;
+
+
+precedence left ELSE;
+
+
+//------------------------------------------------------------------------------------------
+// Program
+//------------------------------------------------------------------------------------------
+
+
+Program ::= (Program) PROGRAM ProgramName ProgramList VITICASTA_OTVORENA_ZAGRADA MethodDeclList VITICASTA_ZATVORENA_ZAGRADA;
+
+
+
+ProgramName ::= (ProgramName) IDENT:nazivPrograma;
+
+
+
+ProgramList ::= (ConstProgramList) ProgramList ConstDecl
+			|
+			(VarProgramList) ProgramList VarDecl
+			|
+			(NoProgramList) /* epsilon */;
+		
+				
+				
+MethodDeclList ::= (YesMethodDeclList) MethodDeclList MethodDecl
+				|
+				(NoMethodDeclList) /* epsilon */;
+		
+		
+		
+//------------------------------------------------------------------------------------------
+// ConstDecl
+//------------------------------------------------------------------------------------------
+	
+	
+	
+ConstDecl ::= (ConstDecl) CONST Type:nazivTipa ConstDeclList TACKA_ZAREZ;
+
+
+
+ConstDeclList ::= (ManyConstDeclList) ConstDeclList ZAREZ ConstDeclOptions
+				|
+				(OneConstDeclList) ConstDeclOptions;
+					
+			
+					
+ConstDeclOptions ::= (NumberConstDeclOption) IDENT:nazivKonstante JEDNAKO NUMCONST:vrednostKonstante
+					|
+					(CharConstDeclOption) IDENT:nazivKonstante JEDNAKO CHARCONST:vrednostKonstante
+					|
+					(BoolConstDeclOption) IDENT:nazivKonstante JEDNAKO BOOLCONST:vrednostKonstante;
+
+
+//------------------------------------------------------------------------------------------
+// VarDecl
+//------------------------------------------------------------------------------------------
+
+
+VarDecl ::= (VarDecl) Type:nazivTipa VarDeclList;
+
+
+
+VarDeclList ::= (ManyVarDeclList) VarDecl1 VarDeclList
+				|
+				(OneVarDeclList) VarDecl2;
+            
+            
+                
+VarDecl1 ::= (IdentVarDecl1) IDENT:nazivPromenljive ZAREZ
+			|
+			(ArrayVarDecl1) IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA ZAREZ
+			|
+			(VarDeclError1) error:l ZAREZ
+	    	{: parser.report_error("Oporavak od greske pri definisanju globalne promenljive do prvog znaka , u liniji " + lleft, null); :}
+            ;
+            
+                                  
+            
+VarDecl2 ::= (IdentVarDecl2) IDENT:nazivPromenljive TACKA_ZAREZ
+			|
+			(ArrayVarDecl2) IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA TACKA_ZAREZ
+			|
+			(VarDeclError2) error:l TACKA_ZAREZ
+	    	{: parser.report_error("Oporavak od greske pri definisanju globalne promenljive do prvog znaka ; u liniji " + lleft, null); :}
+            ;
+
+
+
+/*
+VarDecl ::= (VarDecl) Type:nazivTipa VarDeclList;
+
+
+
+VarDeclList ::= (ManyVarDeclList) VarDecl1 VarDeclList
+				|
+				(OneVarDeclList) VarDecl2;
+            
+            
+                
+VarDecl1 ::= (VarDecl1Good) VarDeclOptions ZAREZ
+			|
+			(VarDeclError1) error:l ZAREZ
+	    	{: parser.report_error("Oporavak od greske pri definisanju globalne promenljive do prvog znaka , u liniji " + lleft, null); :}
+            ;
+            
+                                  
+            
+VarDecl2 ::= (VarDecl2Good) VarDeclOptions TACKA_ZAREZ
+			|
+			(VarDeclError2) error:l TACKA_ZAREZ
+	    	{: parser.report_error("Oporavak od greske pri definisanju globalne promenljive do prvog znaka ; u liniji " + lleft, null); :}
+            ;
+
+
+VarDeclOptions ::= (IdentVarDeclOption) IDENT:nazivPromenljive
+				|
+				(ArrayVarDeclOption) IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA;
+
+*/
+
+//------------------------------------------------------------------------------------------
+// MethodSignature
+//------------------------------------------------------------------------------------------
+
+
+
+MethodSignature ::= (MethodSignature) MethodTypeName OTVORENA_ZAGRADA FormParsOptional;
+
+
+
+MethodTypeName ::= (TypeMethodTypeName) Type IDENT:nazivMetode
+				|
+				(VoidMethodTypeName) VOID IDENT:nazivMetode;
+
+
+
+FormParsOptional ::= (YesFormParsOptional) FormParsList
+					|
+					(NoFormParsOptional) ZATVORENA_ZAGRADA;
+
+
+
+//------------------------------------------------------------------------------------------
+// MethodDecl
+//------------------------------------------------------------------------------------------
+
+
+
+MethodDecl ::= (MethodDecl) MethodSignature VarDeclList2 VITICASTA_OTVORENA_ZAGRADA StatementList VITICASTA_ZATVORENA_ZAGRADA;
+
+
+
+VarDeclList2 ::= (YesVarDeclList2) VarDeclList2 VarDecl
+				|
+				(NoVarDeclList2) /* epsilon */;
+				
+				
+				
+StatementList ::= (YesStatementList) StatementList Statement
+				|
+				(NoStatementList) /* epsilon */;
+
+
+
+//------------------------------------------------------------------------------------------
+// FormParsList = FormPars + ZATVORENA_ZAGRADA
+//------------------------------------------------------------------------------------------
+		    
+
+FormParsList ::= (ManyFormPars) FormPars1 FormParsList
+			|
+			(OneFormPars) FormPars2;
+	
+	
+FormPars1 ::= (IdentFormPars1) Type:tipPromenljive IDENT:nazivPromenljive ZAREZ
+			|
+			(ArrayFormPars1) Type:tipNiza IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA ZAREZ
+			|
+			(FormParsError1) error:l
+			{: parser.report_error("Oporavak od greske pri deklaraciji formalnog parametra funkcije do prvog znaka , u liniji " + lleft, null); :}
+			ZAREZ;
+			
+			
+FormPars2 ::= (IdentFormPars2) Type:tipPromenljive IDENT:nazivPromenljive ZATVORENA_ZAGRADA
+			|
+			(ArrayFormPars2) Type:tipNiza IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA ZATVORENA_ZAGRADA
+			|
+			(FormParsError2) error:l
+			{: parser.report_error("Oporavak od greske pri deklaraciji formalnog parametra funkcije do prvog znaka ) u liniji " + lleft, null); :}
+			ZATVORENA_ZAGRADA;
+
+										
+			
+/*		
+FormPars1 ::= (FormPars1) FormParsOptions ZAREZ
+			|
+			(FormParsError1) error:l
+			{: parser.report_error("Oporavak od greske pri deklaraciji formalnog parametra funkcije do prvog znaka , u liniji " + lleft, null); :}
+			ZAREZ;
+			
+			
+FormPars2 ::= (FormPars2) FormParsOptions ZATVORENA_ZAGRADA
+			|
+			(FormParsError2) error:l
+			{: parser.report_error("Oporavak od greske pri deklaraciji formalnog parametra funkcije do prvog znaka ) u liniji " + lleft, null); :}
+			ZATVORENA_ZAGRADA;
+
+
+
+FormParsOptions ::= (IdentFormParsOption) Type:tipPromenljive IDENT:nazivPromenljive
+					|
+					(ArrayFormParsOption) Type:tipNiza IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA UGLASTA_ZATVORENA_ZAGRADA;
+									
+*/					
+
+
+//------------------------------------------------------------------------------------------
+// Type
+//------------------------------------------------------------------------------------------
+
+
+
+Type ::= (Type) IDENT:nazivTipa;
+
+
+
+
+//------------------------------------------------------------------------------------------
+// Statement
+//------------------------------------------------------------------------------------------
+
+
+
+Statement ::= (StatementDesignatorStatement) DesignatorStatement2
+			|
+			(StatementIf) IfStart OTVORENA_ZAGRADA IfCondition ZATVORENA_ZAGRADA ElseOptions
+			|
+			(StatementIfError) IfStart OTVORENA_ZAGRADA error:l 
+    		{: parser.report_error("Oporavak od greske u logickom izrazu if konstrukcije do prvog znaka ) u liniji " + lleft, null);  :}
+			ZATVORENA_ZAGRADA ElseOptions
+			|
+			(StatementBreak) BREAK TACKA_ZAREZ
+			|
+			(StatementContinue) CONTINUE TACKA_ZAREZ
+			|
+			(StatementYesReturn) RETURN Expr:e TACKA_ZAREZ
+			|
+			(StatementNoReturn) RETURN TACKA_ZAREZ
+			|
+			(StatementRead) READ OTVORENA_ZAGRADA Designator ZATVORENA_ZAGRADA TACKA_ZAREZ
+			|
+			(StatementPrint) PRINT OTVORENA_ZAGRADA Expr PrintOptions ZATVORENA_ZAGRADA TACKA_ZAREZ
+			|
+			(StatementDoWhile) DoWhileStart Statement DoWhileEnd OTVORENA_ZAGRADA DoWhileConditionOptions ZATVORENA_ZAGRADA TACKA_ZAREZ
+			|
+			(StatementStatement) VITICASTA_OTVORENA_ZAGRADA StatementList VITICASTA_ZATVORENA_ZAGRADA;
+
+
+
+IfStart ::= (IfStart) IF;
+
+
+
+IfCondition ::= (IfCondition)  Condition;
+
+
+
+ElseOptions ::= (YesElseOption) Statement ElseStart Statement
+				|
+				(NoElseOption) Statement;
+				
+				
+
+ElseStart ::= (ElseStart) ELSE;
+
+
+
+PrintOptions ::= (YesPrintOption) ZAREZ NUMCONST
+				|
+				(NoPrintOption) /* epsilon */;
+
+
+
+DoWhileStart ::= (DoWhileStart) DO;
+
+
+
+DoWhileEnd ::= (DoWhileEnd) WHILE;
+
+
+
+DoWhileConditionOptions ::= (DoWhileConditionDesignatorStatement) DoWhileCondition ZAREZ DesignatorStatement
+						|
+						(YesDoWhileCondition) DoWhileCondition 
+						|
+						(NoDoWhileCondition) /* epsilon */;
+
+
+
+DoWhileCondition ::= (DoWhileCondition) Condition;
+
+
+
+//------------------------------------------------------------------------------------------
+// DesignatorStatement
+//------------------------------------------------------------------------------------------
+
+
+DesignatorStatement ::= (DesignatorStatementJednakoExpr) Designator Assignop Expr
+						|
+						(DesignatorStatementJednakoSet) Designator Assignop Designator Setop Designator
+						|
+						(DesignatorStatementActPArs) Designator OTVORENA_ZAGRADA ActParsOptional ZATVORENA_ZAGRADA
+						|
+						(DesignatorStatementPlusPlus) Designator PLUS_PLUS
+						|
+						(DesignatorStatementMinusMinus) Designator MINUS_MINUS;
+
+
+
+//DesignatorJednako ::= (DesignatorJednako) Designator:destination;
+
+
+
+//DesignatorStatementOptions ::= (ExprDesignatorStatementOption) Expr
+//							|
+//							(SetopDesignatorStatementOption) Designator Setop Designator;
+
+
+
+//DesignatorFunction ::= (DesignatorFunction) Designator:function;
+
+
+
+ActParsOptional ::= (YesActParsOptional) ActPars
+					|
+					(NoActParsOptional) /* epsilon */;
+					
+
+//------------------------------------------------------------------------------------------
+// DesignatorStatement2 = DesignatorStatement + TACKA_ZAREZ
+//------------------------------------------------------------------------------------------
+
+
+
+DesignatorStatement2 ::= (DesignatorStatement2JednakoExpr) Designator Assignop Expr TACKA_ZAREZ
+						|
+						(DesignatorStatement2JednakoSet) Designator Assignop Designator Setop Designator TACKA_ZAREZ
+						|
+						(DesignatorStatement2ActPArs) Designator OTVORENA_ZAGRADA ActParsOptional ZATVORENA_ZAGRADA TACKA_ZAREZ
+						|
+						(DesignatorStatement2PlusPlus) Designator PLUS_PLUS TACKA_ZAREZ
+						|
+						(DesignatorStatement2MinusMinus) Designator MINUS_MINUS TACKA_ZAREZ
+						|
+						(DesignatorStatementError) Designator Assignop  error:l 
+		    			{: parser.report_error("Oporavak od greske pri dodeli vrednosti do prvog znaka ; u liniji " + lleft, null);  :}
+		    			TACKA_ZAREZ;
+
+
+
+//------------------------------------------------------------------------------------------
+// ActPars
+//------------------------------------------------------------------------------------------
+
+
+
+ActPars ::= (ManyActPars) ActPars:te ZAREZ Expr:t
+			|
+			(OneActPars) Expr:t;
+
+
+
+//------------------------------------------------------------------------------------------
+// Condition
+//------------------------------------------------------------------------------------------
+
+
+
+Condition ::= (OtherCondition) Condition ConditionIli CondTerm
+			|
+			(FirstCondition) CondTerm;
+
+
+
+ConditionIli ::= (Ili) ILI;
+
+
+//------------------------------------------------------------------------------------------
+// CondTerm
+//------------------------------------------------------------------------------------------
+
+
+
+CondTerm ::= (OtherCondTerm) CondTerm I CondFact
+			|
+			(FirstCondTerm) CondFact;
+
+
+
+//------------------------------------------------------------------------------------------
+// CondFact
+//------------------------------------------------------------------------------------------
+
+
+
+CondFact ::= (CondFact) Expr CondFactOptions;
+
+
+
+CondFactOptions ::= (YesCondFactOption) Relop Expr
+			|
+			(NoCondFactOption) /* epsilon */;
+
+
+
+//------------------------------------------------------------------------------------------
+// Expr
+//------------------------------------------------------------------------------------------
+
+
+Expr ::= (ExprNormal) Expr1
+		|
+		(ExprMap) Designator:d1 MAP Designator:d2;
+
+
+//Expr1 ::= (ExprAddop) Expr1:e Addop Term:t
+//		|
+//		(ExprTerm) ExprOptions Term:t;
+
+
+//ExprOptions ::= (YesExprOption) MINUS
+//			|
+//			(NoExprOption) /* epsilon */;
+			
+			
+
+Expr1 ::= (ExprAddop) Expr1:e Addop Term:t
+		|
+		(ExprTermPlus)  Term:t
+		|
+		(ExprTermMinus) MINUS Term:t;
+
+
+
+//------------------------------------------------------------------------------------------
+// Term
+//------------------------------------------------------------------------------------------
+
+
+Term ::= (TermMulop) Term:te Mulop Factor:t
+		|
+		(TermFactor) Factor:t;
+
+
+
+//------------------------------------------------------------------------------------------
+// Factor
+//------------------------------------------------------------------------------------------
+
+
+Factor ::= (FactorDesignator) Designator:designator
+		|
+		(FactorDesignatorFunction) Designator:funkcija OTVORENA_ZAGRADA ActParsOptional ZATVORENA_ZAGRADA
+		|
+		(FactorNumber) NUMCONST
+		|
+		(FactorChar) CHARCONST
+		|
+		(FactorBool) BOOLCONST
+		|
+		(FactorNew) NEW Type UGLASTA_OTVORENA_ZAGRADA Expr UGLASTA_ZATVORENA_ZAGRADA
+		|
+		(FactorExpr) OTVORENA_ZAGRADA Expr ZATVORENA_ZAGRADA;
+
+
+
+
+//------------------------------------------------------------------------------------------
+// Designator
+//------------------------------------------------------------------------------------------
+
+
+
+Designator ::= (DesignatorPromenljiva) IDENT:nazivPromenljive
+			|
+			(DesignatorElementNiza) IDENT:nazivNiza UGLASTA_OTVORENA_ZAGRADA Expr UGLASTA_ZATVORENA_ZAGRADA;
+
+
+//------------------------------------------------------------------------------------------
+// Label, Assignop, Relop, Addop, Mulop, Setop
+//------------------------------------------------------------------------------------------
+
+
+Label ::= (Label) IDENT;
+
+
+Assignop ::= (Jednako) JEDNAKO;
+
+
+Relop ::= (JeJednako) JE_JEDNAKO
+		|
+		(NijeJednako) NIJE_JEDNAKO
+		|
+		(Vece) VECE
+		|
+		(VeceIliJednako) VECE_ILI_JEDNAKO
+		|
+		(Manje) MANJE
+		|
+		(ManjeIliJednako) MANJE_ILI_JEDNAKO;
+		
+ 
+ 
+ Addop ::= (Plus) PLUS
+ 		|
+ 		(Minus) MINUS;
+ 	
+ 		
+ Mulop ::= (Puta) PUTA
+ 		|
+ 		(Podeljeno) PODELJENO
+ 		|
+ 		(Procenat) OSTATAK_PRI_DELJENJU;
+ 		
+ 		
+ 		
+Setop ::= (Unija) UNION;
+
+
+
+
+
+

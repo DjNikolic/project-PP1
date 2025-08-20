@@ -1,0 +1,124 @@
+//Test 302
+
+program testSemanticAnalyzer
+
+const int jedan = 1;
+
+int a1;
+char b1;
+bool c1;
+set d1;
+
+int niz[];
+char nizch[];
+
+{	
+
+	int sum(int z, int d)
+		int a2;
+		char b2;
+		bool c2;
+		set d2;
+
+	{
+		read(a2);
+		read(s1);
+		read(niz);
+		return z + d;
+	}
+
+	int temp1()
+	{
+		return 1;
+	}
+
+	int temp2(int a)
+	{
+		return 1;
+	}
+
+	int temp3(int a, int b)
+	{
+		return 1;
+	}
+	
+	void temp4(int a)
+	{
+	}
+
+	void temp5(int a, int b, int a)
+	{
+	}
+	
+	void main()
+	{ 	
+		a1 = jedan;
+		read(b1);
+		read(c1);
+		read(d1);
+		read(niz[0]);
+		read(nizch[1]);
+		sum(nizch, d1);
+		sum(a1, jedan);
+		
+		a1 = a1(jedan, jedan);
+		a1(a1, jedan);
+		niz = new int[b1];
+
+		a1 = jedan * b1;
+		a1 = b1 * jedan;
+
+		a1 = -b1;
+		a1 = -a1;
+		a1 = a1 + b1;
+		a1 = b1 + a1;
+		a1 = jedan + jedan;
+		print(temp1 map niz);
+		print(temp2 map niz);
+		print(temp3 map niz);
+		print(temp4 map niz);
+		print(temp2 map nizch);
+		print(temp2 map b1);
+		print(temp2 map niz);
+
+		a1++;
+		niz[0]++;
+		temp1++;
+		b1++;
+		nizch[0]++;
+
+		a1 = jedan;
+		b1 = jedan;
+		niz[0] = jedan;
+		nizch[0] = jedan;
+		temp1 = jedan;
+
+		a1();
+		temp1();
+		temp2(a1, b1, b1);
+		temp3(a1, b1);
+
+		d1 = d1 union d1;
+		a1 = d1 union d1;
+		d1 = a1 union d1;
+		d1 = d1 union a1;
+
+		if(b1 > c1){
+			a1++;
+		}
+		if(b1 > b1){
+			a1++;
+		}
+		if(niz > niz){
+			a1++;
+		}
+		if(niz == nizch){
+			a1++;
+		}
+		if(niz == niz){
+			a1++;
+		}
+
+		
+	}
+}

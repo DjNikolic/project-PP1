@@ -1,0 +1,26 @@
+// Greska1
+
+program greska1
+
+int a;
+int err1 + ;			//err1
+char b;
+char err2 [ ;			//err2
+bool c;
+bool err3 ] ;			//err3
+
+int g, h, err4 .;		//err4
+char j, err5 . , l;		//err5
+bool err6 . , n, o;		//err6
+
+int p;
+char r;
+bool s;
+
+	
+{
+	void main()	
+	{
+			
+	}
+}
